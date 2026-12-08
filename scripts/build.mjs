@@ -146,6 +146,36 @@ async function loadTools() {
   return data;
 }
 
+// Latest issues of the Substack newsletter, read from its RSS feed. Empty if offline.
+async function loadNewsletter() {
+  const n = site.newsletter;
+  const cdata = (x = '') => x.replace(/^<!\[CDATA\[([\s\S]*)\]\]>$/, '$1').trim();
+  const decode = (x) => x.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  try {
+    const res = await fetch(n.feed, { signal: AbortSignal.timeout(6000), headers: { 'User-Agent': 'rpy3.com site build' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const xml = await res.text();
+    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, it]) => {
+      const tag = (t) => decode(cdata((it.match(new RegExp(`<${t}>([\\s\\S]*?)</${t}>`)) || [])[1]));
+      const title = tag('title');
+      const issue = (title.match(/#(\d+)/) || [])[1];
+      return {
+        title: title.replace(new RegExp(`^${n.name}\\s*#\\d+\\s*:\\s*`, 'i'), ''),
+        fullTitle: title,
+        issue: issue ? Number(issue) : null,
+        url: tag('link'),
+        date: new Date(tag('pubDate')),
+        description: tag('description')
+      };
+    }).filter((x) => x.url && !Number.isNaN(x.date.getTime()));
+    console.log(`newsletter: ${items.length} issues from ${n.feed}`);
+    return items;
+  } catch (err) {
+    console.log(`newsletter: feed unavailable (${err.message}), showing subscribe link only`);
+    return [];
+  }
+}
+
 // ---------- layout ----------
 
 // Short content hashes so browsers and Cloudflare pick up new CSS/JS straight away.
@@ -195,6 +225,7 @@ ${extraHead}
       <a class="wordmark" href="/">${site.wordmark}<span class="slash">/</span><span class="wordmark-sub">bkrm</span></a>
       <nav class="top-controls" aria-label="Main">
         ${nav}
+        <a class="subscribe-btn" href="${site.newsletter.subscribe}">Subscribe</a>
         <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch colour theme" title="Switch light or dark theme">
           <span class="theme-dot" aria-hidden="true"></span>
           <span data-theme-label>Theme</span>
@@ -274,6 +305,39 @@ function postRows(posts, { numbered = true } = {}) {
   <ol class="rows">${rows}</ol>`;
 }
 
+function newsletterRows(items) {
+  const rows = items.map((n) => `<li class="row post-row">
+      <span class="number">${n.issue ? `#${n.issue}` : ''}</span>
+      <time class="post-date" datetime="${isoDay(n.date)}">${longDate(n.date)}</time>
+      <div class="what-col">
+        <h3><a href="${esc(n.url)}">${esc(n.title)}</a></h3>
+        ${n.description ? `<p class="what">${esc(n.description)}</p>` : ''}
+      </div>
+      <p class="meta"><span>Substack</span><span></span></p>
+      <span class="get" aria-hidden="true">↗</span>
+    </li>`).join('\n');
+  return `<p class="index-head post-head-row" aria-hidden="true"><span>No.</span><span>Date</span><span>Issue</span><span>On</span><span></span><span></span></p>
+  <ol class="rows">${rows}</ol>`;
+}
+
+function newsletterSection(items) {
+  const n = site.newsletter;
+  const latest = items.slice(0, n.show);
+  return `<section class="index" aria-labelledby="notes-title">
+  ${sectionHead('notes', n.name, items.length || null, { href: n.url, label: 'All issues on Substack' }).replace('<h2>', '<h2 id="notes-title">')}
+  <p class="section-blurb">${esc(n.blurb)}</p>
+  ${latest.length ? newsletterRows(latest) : ''}
+  <div class="subscribe-row">
+    <a class="download" href="${n.subscribe}">
+      <span class="verb">Subscribe</span>
+      <span class="arrow" aria-hidden="true">↗</span>
+      <span class="file">Free, by email on Substack</span>
+    </a>
+    <p class="small">Prefer a feed reader? <a href="${n.feed}">RSS: ${esc(n.feed.replace('https://', ''))}</a></p>
+  </div>
+</section>`;
+}
+
 function authorCard() {
   const c = site.author.contacts;
   return `<aside class="author-card">
@@ -287,6 +351,7 @@ function authorCard() {
         <a href="https://www.linkedin.com/in/${c.linkedin}">LinkedIn</a>
         <a href="https://x.com/${c.twitter}">X</a>
         <a href="mailto:${c.email}">Email</a>
+        <a href="${site.newsletter.subscribe}">${esc(site.newsletter.name)}</a>
       </p>
     </div>
   </aside>`;
@@ -299,6 +364,7 @@ function contactList() {
     ['GitHub', `https://github.com/${c.github}`, `github.com/${c.github}`],
     ['LinkedIn', `https://www.linkedin.com/in/${c.linkedin}`, `linkedin.com/in/${c.linkedin}`],
     ['X / Twitter', `https://x.com/${c.twitter}`, `@${c.twitter}`],
+    ['Newsletter', site.newsletter.subscribe, `${site.newsletter.name} on Substack`],
     ['RSS', '/rss.xml', 'rpy3.com/rss.xml']
   ];
   return `<dl class="specs contact-list">${items.map(([k, href, label]) => `<div><dt>${k}</dt><dd><a href="${href}">${esc(label)}</a></dd></div>`).join('')}</dl>`;
@@ -306,7 +372,7 @@ function contactList() {
 
 // ---------- pages ----------
 
-function homePage(posts, tools, categories) {
+function homePage(posts, tools, categories, notes) {
   const c = site.author.contacts;
   const pills = categories.map(([slug, { name }]) => `<button type="button" class="pill" data-filter-pill="${slug}" aria-pressed="false">${esc(name)}</button>`).join('');
   const body = `
@@ -318,6 +384,7 @@ function homePage(posts, tools, categories) {
   </div>
   <dl class="facts">
     <div><dt>Writing</dt><dd><a href="#writing">${pad(posts.length)} posts</a>, since ${site.since}</dd></div>
+    <div><dt>Newsletter</dt><dd><a href="#notes">${esc(site.newsletter.name)}</a>${notes.length ? `, ${notes.length} issues` : ''} · <a href="${site.newsletter.subscribe}">Subscribe</a></dd></div>
     <div><dt>Tools</dt><dd><a href="/tools/">${pad(tools.tools.length)} Mac apps</a> on tools.rpy3.com</dd></div>
     <div><dt>Latest</dt><dd><a href="${posts[0].url}">${esc(posts[0].title)}</a></dd></div>
     <div><dt>Elsewhere</dt><dd><a href="https://github.com/${c.github}">GitHub</a> · <a href="https://www.linkedin.com/in/${c.linkedin}">LinkedIn</a> · <a href="https://x.com/${c.twitter}">X</a> · <a href="mailto:${c.email}">Email</a></dd></div>
@@ -344,6 +411,8 @@ function homePage(posts, tools, categories) {
   ${postRows(posts)}
   <p class="filter-empty" data-filter-empty hidden>No posts match that filter.</p>
 </section>
+
+${newsletterSection(notes)}
 
 <section class="index" aria-labelledby="tools-title">
   ${sectionHead('tools', 'Tools', tools.tools.length, { href: 'https://tools.rpy3.com', label: 'Downloads on tools.rpy3.com' }).replace('<h2>', '<h2 id="tools-title">')}
@@ -547,6 +616,7 @@ async function main() {
   const posts = (await loadMarkdown('posts')).filter((p) => p.template === 'post').sort((a, b) => b.date - a.date);
   const pages = (await loadMarkdown('pages')).filter((p) => p.template === 'page');
   const tools = await loadTools();
+  const notes = await loadNewsletter();
 
   const group = (key) => {
     const m = new Map();
@@ -563,7 +633,7 @@ async function main() {
   const categories = group('category');
   const tags = group('tag');
 
-  await write('index.html', homePage(posts, tools, categories));
+  await write('index.html', homePage(posts, tools, categories, notes));
   await write('tools/index.html', toolsPage(tools));
   for (let i = 0; i < posts.length; i++) {
     // Served as /posts/<slug> (no trailing slash), the URL the old site used.

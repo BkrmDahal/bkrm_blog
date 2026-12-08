@@ -180,6 +180,15 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .nav-link { color: var(--muted); text-decoration: none; }
 .nav-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
 
+.subscribe-btn {
+  padding: 4px 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 500;
+  text-decoration: none;
+}
+.subscribe-btn:hover { background: var(--ink); color: var(--paper); }
+
 .theme-btn {
   display: inline-flex;
   align-items: center;
@@ -401,6 +410,17 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
   border-color: var(--accent);
   color: var(--on-accent);
 }
+
+/* Newsletter: blurb under the heading, subscribe block under the issues. */
+.section-blurb { max-width: 60ch; margin: -6px 0 20px; color: var(--muted); font-size: 16px; line-height: 1.45; text-wrap: pretty; }
+.subscribe-row {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 12px 32px;
+  align-items: end;
+  margin-top: 24px;
+}
+.small { color: var(--muted); font-size: 14px; line-height: 1.45; }
 
 /* One line after the last index: a plain link out. */
 .more-link {
@@ -670,7 +690,7 @@ footer .wrap::before { content: ""; flex: 0 0 100%; border-top: 2px solid var(--
 /* ---- Narrow screens ---- */
 
 @media (max-width: 900px) {
-  .intro, .post-head { grid-template-columns: minmax(0, 1fr); }
+  .intro, .post-head, .subscribe-row { grid-template-columns: minmax(0, 1fr); }
   .search-field { max-width: none; }
   .slash-hint { display: none; }
   .anchor { display: none; }

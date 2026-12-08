@@ -9,10 +9,20 @@ export default {
   since: 2020,
   menu: [
     { label: 'Writing', path: '/#writing' },
+    { label: 'Notes from a CTO', path: '/#notes' },
     { label: 'Tools', path: '/tools/' },
     { label: 'About', path: '/pages/about/' },
     { label: 'Contact', path: '/pages/contacts/' }
   ],
+  // The newsletter on Substack. Latest issues are read from its feed at build time.
+  newsletter: {
+    name: 'Notes from a CTO',
+    url: 'https://bkrm.substack.com',
+    subscribe: 'https://bkrm.substack.com/subscribe',
+    feed: 'https://bkrm.substack.com/feed',
+    blurb: 'A short rundown of the most relevant tech, programming and SaaS resources I explored lately. Things I would share with my 20-something self.',
+    show: 5
+  },
   author: {
     name: 'Bikram Dahal',
     photo: '/photo.png',
