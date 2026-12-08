@@ -1,5 +1,5 @@
 {
-  "intro": "Products I'm building. Each one has a recorded walkthrough; if you'd like to use one, email me.",
+  "intro": "Products I'm building, each with a recorded walkthrough. Docsumo has a free signup; for the others, email me and I'll set you up.",
   "products": [
     {
       "id": "docsumo",
@@ -16,7 +16,11 @@
           "tag": "YouTube · Agents",
           "seconds": 424
         }
-      ]
+      ],
+      "signup": {
+        "label": "Sign up free · 1,000 pages",
+        "url": "https://www.docsumo.com/free-trial"
+      }
     },
     {
       "id": "attest-tag",

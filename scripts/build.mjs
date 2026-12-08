@@ -339,8 +339,8 @@ function newsletterSection(items) {
 </section>`;
 }
 
-// Products, each with its recorded walkthroughs (which play on the product's own site) and a
-// mailto for anyone who wants to use it.
+// Products, each with its recorded walkthroughs (which play on the product's own site) and either
+// its own signup link or a mailto for anyone who wants to use it.
 const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
 
 function productsSection(data) {
@@ -363,7 +363,9 @@ function productsSection(data) {
       <p class="kind"><span class="number">${pad(i + 1)}</span> ${esc(p.kind)}</p>
       <h3>${esc(p.name)}</h3>
       <p class="what">${esc(p.summary)}</p>
-      <a class="mail-btn" href="${mail}">Want to use it? Email me <span aria-hidden="true">→</span></a>
+      ${p.signup
+        ? `<a class="mail-btn" href="${esc(p.signup.url)}">${esc(p.signup.label)} <span aria-hidden="true">↗</span></a>`
+        : `<a class="mail-btn" href="${mail}">Want to use it? Email me <span aria-hidden="true">→</span></a>`}
       <p class="product-links"><a href="${esc(p.site)}">${esc(host)} ↗</a><a href="${esc(p.walkthroughs)}">All walkthroughs ↗</a></p>
     </div>
     <ul class="walks${p.videos.length === 1 ? ' walks-one' : ''}" aria-label="${esc(p.name)} walkthroughs">
