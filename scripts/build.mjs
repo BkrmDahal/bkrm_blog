@@ -10,6 +10,7 @@
 // /robots.txt and /404.html. No framework: one pass, a few seconds.
 
 import fs from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,6 +42,45 @@ const isoDay = (d) => d.toISOString().slice(0, 10);
 const absUrl = (p) => site.url + (p.startsWith('/') ? p : `/${p}`);
 const formatBytes = (b) => (b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.round(b / 1e3)} KB`);
 
+// Cut text to a search-snippet length at a word boundary.
+const clip = (text = '', n = 158) => {
+  const t = String(text).replace(/\s+/g, ' ').trim();
+  if (t.length <= n) return t;
+  const cut = t.slice(0, n - 1);
+  return `${cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:.\s]+$/, '')}…`;
+};
+
+// Pixel size of a PNG or JPEG under static/, so <img> can carry width/height (no layout shift).
+const sizeCache = new Map();
+function imageSize(urlPath) {
+  if (!urlPath || !urlPath.startsWith('/')) return null;
+  if (sizeCache.has(urlPath)) return sizeCache.get(urlPath);
+  let size = null;
+  try {
+    const b = readFileSync(path.join(root, 'static', decodeURIComponent(urlPath.split('?')[0])));
+    if (b[0] === 0x89 && b.toString('ascii', 1, 4) === 'PNG') {
+      size = { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+    } else if (b[0] === 0xff && b[1] === 0xd8) {
+      let i = 2;
+      while (i < b.length - 9) {
+        if (b[i] !== 0xff) { i++; continue; }
+        const m = b[i + 1];
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+          size = { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) };
+          break;
+        }
+        i += 2 + b.readUInt16BE(i + 2);
+      }
+    }
+  } catch { /* missing file: no size */ }
+  sizeCache.set(urlPath, size);
+  return size;
+}
+const sizeAttrs = (src) => {
+  const z = imageSize(src);
+  return z ? ` width="${z.w}" height="${z.h}"` : '';
+};
+
 async function write(rel, body) {
   const file = path.join(out, rel);
   await fs.mkdir(path.dirname(file), { recursive: true });
@@ -63,6 +103,7 @@ const makeMarked = () => new Marked(
 
 function renderMarkdown(src) {
   const used = new Map(); // heading ids already given out in this document
+  let images = 0; // the first image is usually the hero: load it eagerly
   const marked = makeMarked();
   marked.use({
     renderer: {
@@ -84,7 +125,9 @@ function renderMarkdown(src) {
       image({ href, title, text }) {
         const src = href.startsWith('http') || href.startsWith('/') ? href : `/${href}`;
         const t = title ? ` title="${esc(title)}"` : '';
-        return `<img src="${esc(src)}" alt="${esc(text)}"${t} loading="lazy" decoding="async">`;
+        const first = images++ === 0;
+        const load = first ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
+        return `<img src="${esc(src)}" alt="${esc(text)}"${t}${sizeAttrs(src)} ${load} decoding="async">`;
       },
       code({ text, lang }) {
         // marked-highlight has already turned text into highlighted HTML.
@@ -115,6 +158,7 @@ async function loadMarkdown(dir) {
       date: data.date ? new Date(data.date) : null,
       html: renderMarkdown(content),
       minutes: Math.max(1, Math.round(words / 230)),
+      words,
       tags: data.tags || [],
       categorySlug: data.category ? kebab(data.category) : null
     });
@@ -187,10 +231,60 @@ async function hashAssets() {
   }
 }
 
-function layout({ title, description, url, body, image, type = 'website', extraHead = '', noindex = false }) {
-  const fullTitle = title ? `${title} · rpy3` : `${site.author.name} · rpy3`;
-  const desc = description || site.description;
-  const img = image ? absUrl(image) : absUrl(site.author.photo);
+const PERSON_ID = `${site.url}/#person`;
+const WEBSITE_ID = `${site.url}/#website`;
+
+function graph(nodes, crumbs) {
+  const c = site.author.contacts;
+  const person = {
+    '@type': 'Person',
+    '@id': PERSON_ID,
+    name: site.author.name,
+    alternateName: 'Bkrm',
+    url: `${site.url}/`,
+    image: absUrl(site.author.photo),
+    description: site.author.bio,
+    sameAs: [
+      `https://github.com/${c.github}`,
+      `https://www.linkedin.com/in/${c.linkedin}`,
+      `https://x.com/${c.twitter}`,
+      site.newsletter.url
+    ]
+  };
+  const website = {
+    '@type': 'WebSite',
+    '@id': WEBSITE_ID,
+    url: `${site.url}/`,
+    name: 'rpy3',
+    alternateName: site.title,
+    description: site.description,
+    inLanguage: 'en',
+    publisher: { '@id': PERSON_ID },
+    author: { '@id': PERSON_ID }
+  };
+  const all = [website, person, ...nodes];
+  if (crumbs && crumbs.length) {
+    all.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: crumbs.map(([name, url], i) => ({ '@type': 'ListItem', position: i + 1, name, item: absUrl(url) }))
+    });
+  }
+  return `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': all }).replace(/</g, '\\u003c')}</script>`;
+}
+
+// Every page goes through here. `title` is the page's own name; the <title> gets
+// " · Bikram Dahal" when that still fits a search result. `headTitle` overrides it.
+function layout({
+  title, headTitle, description, url, body, image, imageAlt, type = 'website',
+  extraHead = '', robots = null, ld = [], crumbs = null
+}) {
+  const suffix = ' · Bikram Dahal';
+  const fullTitle = headTitle || (title.length + suffix.length <= 62 ? `${title}${suffix}` : title);
+  const desc = clip(description || site.description);
+  const ogDesc = clip(description || site.description, 200);
+  const img = image || site.socialImage;
+  const imgSize = imageSize(img);
+  const big = imgSize && imgSize.w >= 600;
   const nav = site.menu.map((m) => `<a class="nav-link" href="${m.path}">${esc(m.label)}</a>`).join('');
   return `<!doctype html>
 <html lang="en">
@@ -199,23 +293,30 @@ function layout({ title, description, url, body, image, type = 'website', extraH
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(fullTitle)}</title>
 <meta name="description" content="${esc(desc)}">
+<meta name="author" content="${esc(site.author.name)}">
+${robots ? `<meta name="robots" content="${robots}">` : '<meta name="robots" content="index, follow, max-image-preview:large">'}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/photo.png">
 <link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="${asset['theme.js']}"></script>
 <link rel="stylesheet" href="${asset['style.css']}">
 <script src="${asset['app.js']}" defer></script>
 <link rel="alternate" type="application/rss+xml" title="rpy3 writing" href="/rss.xml">
 ${url ? `<link rel="canonical" href="${absUrl(url)}">` : ''}
-${noindex ? '<meta name="robots" content="noindex">' : ''}
 <meta property="og:type" content="${type}">
-<meta property="og:site_name" content="rpy3">
+<meta property="og:site_name" content="rpy3 · ${esc(site.author.name)}">
+<meta property="og:locale" content="en_US">
 ${url ? `<meta property="og:url" content="${absUrl(url)}">` : ''}
-<meta property="og:title" content="${esc(title || site.author.name)}">
-<meta property="og:description" content="${esc(desc)}">
-<meta property="og:image" content="${esc(img)}">
-<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(ogDesc)}">
+<meta property="og:image" content="${esc(absUrl(img))}">
+${imgSize ? `<meta property="og:image:width" content="${imgSize.w}">\n<meta property="og:image:height" content="${imgSize.h}">` : ''}
+<meta property="og:image:alt" content="${esc(imageAlt || title)}">
+<meta name="twitter:card" content="${big ? 'summary_large_image' : 'summary'}">
+<meta name="twitter:site" content="@${site.author.contacts.twitter}">
 <meta name="twitter:creator" content="@${site.author.contacts.twitter}">
 ${extraHead}
+${robots && robots.startsWith('noindex') && !url ? '' : graph(ld, crumbs)}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -351,7 +452,7 @@ function productsSection(data) {
     const videos = p.videos.map((v) => `<li class="walk">
         <a class="walk-link" href="${esc(v.url)}">
           <span class="walk-shot">
-            <img src="${esc(v.poster)}" width="960" height="600" alt="" loading="lazy" decoding="async">
+            <img src="${esc(v.poster)}"${sizeAttrs(v.poster)} alt="${esc(`${p.name} walkthrough: ${v.title}`)}" loading="lazy" decoding="async">
             <span class="walk-play" aria-hidden="true">▶${v.seconds ? ` ${mmss(v.seconds)}` : ''}</span>
           </span>
           <span class="walk-title">${esc(v.title)}</span>
@@ -427,7 +528,7 @@ function homePage(posts, tools, categories, notes, products) {
     <p class="intro-lead">Notes on data, deployment and AI tooling, and the small Mac apps I build when nothing else fits.</p>
   </div>
   <dl class="facts">
-    <div><dt>Writing</dt><dd><a href="#writing">${pad(posts.length)} posts</a>, since ${site.since}</dd></div>
+    <div><dt>Products</dt><dd>${products.products.map((p) => `<a href="#${esc(p.id)}">${esc(p.name)}</a>`).join(' · ')}</dd></div>
     <div><dt>Newsletter</dt><dd><a href="#notes">${esc(site.newsletter.name)}</a>${notes.length ? `, ${notes.length} issues` : ''} · <a href="${site.newsletter.subscribe}">Subscribe</a></dd></div>
     <div><dt>Tools</dt><dd><a href="/tools/">${pad(tools.tools.length)} Mac apps</a> on tools.rpy3.com</dd></div>
     <div><dt>Latest</dt><dd><a href="${posts[0].url}">${esc(posts[0].title)}</a></dd></div>
@@ -436,6 +537,8 @@ function homePage(posts, tools, categories, notes, products) {
 </section>
 
 ${productsSection(products)}
+
+${newsletterSection(notes)}
 
 <section class="index" aria-labelledby="writing-title">
   ${sectionHead('writing', 'Writing', posts.length, { href: '/categories/', label: 'Topics' }).replace('<h2>', '<h2 id="writing-title">')}
@@ -458,27 +561,54 @@ ${productsSection(products)}
   <p class="filter-empty" data-filter-empty hidden>No posts match that filter.</p>
 </section>
 
-${newsletterSection(notes)}
-
 <section class="index" aria-labelledby="tools-title">
   ${sectionHead('tools', 'Tools', tools.tools.length, { href: 'https://tools.rpy3.com', label: 'Downloads on tools.rpy3.com' }).replace('<h2>', '<h2 id="tools-title">')}
   ${toolRows(tools.tools)}
 </section>
 
 <p class="more-link"><a href="https://github.com/${c.github}">Open source on GitHub <span aria-hidden="true">↗</span></a></p>`;
-  const ld = {
-    '@context': 'https://schema.org',
-    '@type': 'Person',
-    name: site.author.name,
-    url: site.url,
-    image: absUrl(site.author.photo),
-    sameAs: [`https://github.com/${c.github}`, `https://www.linkedin.com/in/${c.linkedin}`, `https://x.com/${c.twitter}`]
-  };
+  const ld = [
+    {
+      '@type': 'ProfilePage',
+      '@id': `${site.url}/#webpage`,
+      url: `${site.url}/`,
+      name: site.homeTitle,
+      description: site.description,
+      isPartOf: { '@id': WEBSITE_ID },
+      about: { '@id': PERSON_ID },
+      mainEntity: { '@id': PERSON_ID },
+      inLanguage: 'en'
+    },
+    {
+      '@type': 'ItemList',
+      name: 'Products',
+      itemListElement: products.products.map((p, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        item: {
+          '@type': 'SoftwareApplication',
+          name: p.name,
+          url: p.site,
+          description: p.summary,
+          applicationCategory: 'BusinessApplication',
+          operatingSystem: 'Web'
+        }
+      }))
+    },
+    {
+      '@type': 'ItemList',
+      name: 'Writing',
+      itemListElement: posts.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: absUrl(p.url), name: p.title }))
+    }
+  ];
   return layout({
-    title: null,
+    title: site.author.name,
+    headTitle: site.homeTitle,
+    description: site.description,
     url: '/',
+    type: 'profile',
     body,
-    extraHead: `<script type="application/ld+json">${JSON.stringify(ld)}</script>`
+    ld
   });
 }
 
@@ -506,11 +636,42 @@ function toolsPage(tools) {
   <span class="arrow" aria-hidden="true">↗</span>
   <span class="file">Downloads, SHA-256 checksums and release notes</span>
 </a>`;
+  const names = tools.tools.map((t) => t.name);
+  const nameList = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
   return layout({
     title: 'Tools',
-    description: 'Small Mac tools by Bikram Dahal: F75, Flow, Tether and more, with downloads on tools.rpy3.com.',
+    headTitle: `Mac tools: ${nameList} · Bikram Dahal`,
+    description: `Small, signed and notarized Mac apps by Bikram Dahal: ${tools.tools.map((t) => `${t.name} (${t.headline || t.summary})`).join('; ')}.`,
     url: '/tools/',
-    body
+    body,
+    crumbs: [['Home', '/'], ['Tools', '/tools/']],
+    ld: [
+      {
+        '@type': 'CollectionPage',
+        url: absUrl('/tools/'),
+        name: `Mac tools: ${nameList}`,
+        isPartOf: { '@id': WEBSITE_ID },
+        author: { '@id': PERSON_ID }
+      },
+      {
+        '@type': 'ItemList',
+        itemListElement: tools.tools.map((t, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          item: {
+            '@type': 'SoftwareApplication',
+            name: t.name,
+            url: t.page,
+            description: t.summary,
+            operatingSystem: 'macOS',
+            applicationCategory: 'UtilitiesApplication',
+            ...(t.version ? { softwareVersion: t.version } : {}),
+            ...(t.icon ? { image: absUrl(`/icons/${t.icon}`) } : {}),
+            author: { '@id': PERSON_ID }
+          }
+        }))
+      }
+    ]
   });
 }
 
@@ -544,25 +705,43 @@ ${post.html}
 </article>
 ${authorCard()}
 ${pager}`;
-  const ld = {
-    '@context': 'https://schema.org',
+  const modified = post.updated ? new Date(post.updated) : post.date;
+  const ld = [{
     '@type': 'BlogPosting',
+    '@id': `${absUrl(post.url)}#article`,
     headline: post.title,
     description: post.description,
     datePublished: post.date.toISOString(),
-    author: { '@type': 'Person', name: site.author.name, url: site.url },
+    dateModified: modified.toISOString(),
+    author: { '@id': PERSON_ID },
+    publisher: { '@id': PERSON_ID },
+    mainEntityOfPage: absUrl(post.url),
+    isPartOf: { '@id': WEBSITE_ID },
     url: absUrl(post.url),
-    image: post.socialImage ? absUrl(post.socialImage) : undefined
-  };
+    ...(post.socialImage ? { image: absUrl(post.socialImage) } : {}),
+    ...(post.category ? { articleSection: post.category } : {}),
+    ...(post.tags.length ? { keywords: post.tags.join(', ') } : {}),
+    wordCount: post.words,
+    inLanguage: 'en'
+  }];
+  const articleMeta = [
+    `<meta property="article:published_time" content="${post.date.toISOString()}">`,
+    `<meta property="article:modified_time" content="${modified.toISOString()}">`,
+    `<meta property="article:author" content="${site.url}/pages/about/">`,
+    post.category ? `<meta property="article:section" content="${esc(post.category)}">` : '',
+    ...post.tags.map((t) => `<meta property="article:tag" content="${esc(t)}">`)
+  ].filter(Boolean).join('\n');
   return layout({
     title: post.title,
     description: post.description,
     url: post.url,
-    image: post.socialImage,
+    image: post.socialImage ? (post.socialImage.startsWith('/') ? post.socialImage : `/${post.socialImage}`) : null,
+    imageAlt: post.title,
     type: 'article',
     body,
-    extraHead: `<meta property="article:published_time" content="${post.date.toISOString()}">
-<script type="application/ld+json">${JSON.stringify(ld)}</script>`
+    extraHead: articleMeta,
+    ld,
+    crumbs: [['Home', '/'], ...(post.category ? [[post.category, `/category/${post.categorySlug}/`]] : []), [post.title, post.url]]
   });
 }
 
@@ -577,10 +756,27 @@ function mdPage(page) {
   ${page.html.trim() ? `<div class="prose">\n${page.html}\n  </div>` : ''}
   ${extra}
 </article>`;
-  return layout({ title: page.title, url: page.url, image: page.socialImage, body });
+  const meta = (site.pageMeta || {})[page.file] || {};
+  return layout({
+    title: page.title,
+    headTitle: meta.title,
+    description: page.description || meta.description,
+    url: page.url,
+    image: page.socialImage,
+    body,
+    crumbs: [['Home', '/'], [meta.title || page.title, page.url]],
+    ld: [{
+      '@type': meta.type || 'WebPage',
+      url: absUrl(page.url),
+      name: meta.title || page.title,
+      isPartOf: { '@id': WEBSITE_ID },
+      about: { '@id': PERSON_ID },
+      ...(meta.type === 'AboutPage' || meta.type === 'ContactPage' ? { mainEntity: { '@id': PERSON_ID } } : {})
+    }]
+  });
 }
 
-function listPage({ kind, title, url, posts, back = { href: '/#writing', label: '← Writing' } }) {
+function listPage({ kind, title, url, posts, back = { href: '/#writing', label: '← Writing' }, robots = null, parent }) {
   const body = `
 <p class="crumb"><a href="${back.href}">${back.label}</a><span>${pad(posts.length)} post${posts.length === 1 ? '' : 's'}</span></p>
 <section class="index list-page">
@@ -589,10 +785,29 @@ function listPage({ kind, title, url, posts, back = { href: '/#writing', label: 
   </header>
   ${postRows(posts, { numbered: false })}
 </section>`;
-  return layout({ title: `${kind}: ${title}`, url, body });
+  const n = posts.length;
+  const heading = kind === 'Tag' ? `Posts tagged “${title}”` : `Posts on ${title}`;
+  return layout({
+    title: heading,
+    description: `${n} post${n === 1 ? '' : 's'} by ${site.author.name} on ${title}: ${posts.map((p) => p.title).join('; ')}.${n === 1 && posts[0].description ? ` ${posts[0].description}` : ''}`,
+    url,
+    body,
+    robots,
+    crumbs: [['Home', '/'], parent, [title, url]],
+    ld: [{
+      '@type': 'CollectionPage',
+      url: absUrl(url),
+      name: heading,
+      isPartOf: { '@id': WEBSITE_ID },
+      mainEntity: {
+        '@type': 'ItemList',
+        itemListElement: posts.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: absUrl(p.url), name: p.title }))
+      }
+    }]
+  });
 }
 
-function termsPage({ kind, url, items, prefix }) {
+function termsPage({ kind, url, items, prefix, robots = null }) {
   const rows = items.map(([slug, { name, posts }]) => `<li class="row term-row">
       <h3><a href="/${prefix}/${slug}/">${esc(name)}</a></h3>
       <p class="meta"><span>${pad(posts.length)} post${posts.length === 1 ? '' : 's'}</span></p>
@@ -604,7 +819,16 @@ function termsPage({ kind, url, items, prefix }) {
   <header class="post-head single"><div class="post-title"><h1>${esc(kind)}</h1></div></header>
   <ol class="rows">${rows}</ol>
 </section>`;
-  return layout({ title: kind, url, body });
+  const heading = kind === 'Topics' ? 'Writing topics' : 'All tags';
+  return layout({
+    title: heading,
+    description: `${heading} on rpy3, the blog of ${site.author.name}: ${items.map(([, t]) => `${t.name} (${t.posts.length})`).join(', ')}.`,
+    url,
+    body,
+    robots,
+    crumbs: [['Home', '/'], [heading, url]],
+    ld: [{ '@type': 'CollectionPage', url: absUrl(url), name: heading, isPartOf: { '@id': WEBSITE_ID } }]
+  });
 }
 
 function notFoundPage() {
@@ -614,8 +838,11 @@ function notFoundPage() {
   <h1>Nothing lives at this address.</h1>
   <p>The page may have moved when the site was rebuilt. Try the <a href="/#writing">writing index</a> or the <a href="/tools/">tools</a>.</p>
 </section>`;
-  return layout({ title: 'Not found', body, noindex: true });
+  return layout({ title: 'Page not found', body, robots: 'noindex' });
 }
+
+// Tag pages stay reachable and followed, but out of the index.
+const TAG_ROBOTS = 'noindex, follow';
 
 // ---------- feeds ----------
 
@@ -688,13 +915,13 @@ async function main() {
   }
   for (const p of pages) await write(`${p.url.slice(1)}index.html`, mdPage(p));
   for (const [slug, c] of categories) {
-    await write(`category/${slug}/index.html`, listPage({ kind: 'Topic', title: c.name, url: `/category/${slug}/`, posts: c.posts, back: { href: '/categories/', label: '← Topics' } }));
+    await write(`category/${slug}/index.html`, listPage({ kind: 'Topic', title: c.name, url: `/category/${slug}/`, posts: c.posts, back: { href: '/categories/', label: '← Topics' }, parent: ['Writing topics', '/categories/'] }));
   }
   for (const [slug, t] of tags) {
-    await write(`tag/${slug}/index.html`, listPage({ kind: 'Tag', title: t.name, url: `/tag/${slug}/`, posts: t.posts, back: { href: '/tags/', label: '← Tags' } }));
+    await write(`tag/${slug}/index.html`, listPage({ kind: 'Tag', title: t.name, url: `/tag/${slug}/`, posts: t.posts, back: { href: '/tags/', label: '← Tags' }, parent: ['All tags', '/tags/'], robots: TAG_ROBOTS }));
   }
   await write('categories/index.html', termsPage({ kind: 'Topics', url: '/categories/', items: categories, prefix: 'category' }));
-  await write('tags/index.html', termsPage({ kind: 'Tags', url: '/tags/', items: tags, prefix: 'tag' }));
+  await write('tags/index.html', termsPage({ kind: 'Tags', url: '/tags/', items: tags, prefix: 'tag', robots: TAG_ROBOTS }));
   await write('404.html', notFoundPage());
   await write('rss.xml', rss(posts));
 
@@ -703,8 +930,8 @@ async function main() {
     ['/', today], ['/tools/', today],
     ...posts.map((p) => [p.url, isoDay(p.date)]),
     ...pages.map((p) => [p.url, null]),
-    ['/categories/', null], ...categories.map(([s]) => [`/category/${s}/`, null]),
-    ['/tags/', null], ...tags.map(([s]) => [`/tag/${s}/`, null])
+    ['/categories/', null], ...categories.map(([s]) => [`/category/${s}/`, null])
+    // Tag pages are noindex (mostly one post each, thin duplicates of the posts), so not listed.
   ]));
   await write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${site.url}/sitemap.xml\n`);
 

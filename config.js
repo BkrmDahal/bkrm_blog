@@ -4,15 +4,32 @@ export default {
   url: 'https://rpy3.com',
   title: 'Bikram Dahal (Bkrm)',
   wordmark: 'rpy3',
-  description: 'Writing and small tools by Bikram Dahal: notes on data, deployment and AI tooling, plus the Mac apps built along the way.',
+  // The home page's <title> and the site-wide description (search results, link previews).
+  homeTitle: 'Bikram Dahal (Bkrm) · Products, writing and Mac tools',
+  description: 'Bikram Dahal (Bkrm) builds Docsumo, attest_tag and Attest Law, writes the Notes from a CTO newsletter, and makes small Mac tools.',
+  // Default link-preview image (1200×630).
+  socialImage: '/social.png',
+  // Head title, description and schema.org type for the markdown pages.
+  pageMeta: {
+    'about.md': {
+      title: 'About Bikram Dahal (Bkrm)',
+      description: 'About Bikram Dahal (Bkrm): builder of Docsumo, attest_tag and Attest Law, author of the Notes from a CTO newsletter, and maker of small Mac tools.',
+      type: 'AboutPage'
+    },
+    'contacts.md': {
+      title: 'Contact Bikram Dahal (Bkrm)',
+      description: 'Contact Bikram Dahal (Bkrm) by email, on GitHub, LinkedIn or X, or subscribe to the Notes from a CTO newsletter and the rpy3 RSS feed.',
+      type: 'ContactPage'
+    }
+  },
   headline: 'I like building things and solving problems.',
   since: 2020,
   // Footer copyright runs to this year, or to the current year once that is later.
   copyrightTo: 2027,
   menu: [
     { label: 'Products', path: '/#products' },
-    { label: 'Writing', path: '/#writing' },
     { label: 'Notes from a CTO', path: '/#notes' },
+    { label: 'Writing', path: '/#writing' },
     { label: 'Tools', path: '/tools/' },
     { label: 'Contact', path: '/pages/contacts/' }
   ],
