@@ -1,0 +1,6 @@
+# Old Gatsby paths that no longer exist.
+/page/*                 /#writing          301
+/category/:c/page/*     /category/:c/      301
+/tag/:t/page/*          /tag/:t/           301
+/pages/tools            /tools/            301
+/admin/*                /                  301

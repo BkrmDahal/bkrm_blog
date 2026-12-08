@@ -1,0 +1,64 @@
+{
+  "site": "https://tools.rpy3.com",
+  "manifest": "https://tools.rpy3.com/releases.json",
+  "tools": [
+    {
+      "id": "f75",
+      "name": "F75",
+      "kind": "Mac app",
+      "platform": "macOS",
+      "headline": "AULA F75 Pro keyboard utility for Mac",
+      "summary": "Battery level, key remaps, macros and lighting for the AULA F75 Pro keyboard.",
+      "tags": [
+        "Keyboard",
+        "Remaps",
+        "Macros",
+        "Lighting"
+      ],
+      "version": "0.1.3",
+      "released": "2026-12-07",
+      "icon": "f75.png"
+    },
+    {
+      "id": "flow",
+      "name": "Flow",
+      "kind": "Mac app",
+      "platform": "macOS",
+      "headline": "voice, Flow AI, Snip & Capture, Routines and quick tools for Mac",
+      "summary": "A 9-tool floating orb for dictation, grammar fix, read-aloud, Flow AI (agent, chat, on-screen actions & web search), Snip & Capture (area OCR, snap-to-AI, framed screenshots & color picker), 1-click Routines, rich Markdown notes, links, clipboard, passwords and a focus timer.",
+      "tags": [
+        "Dictation",
+        "Grammar",
+        "Flow AI",
+        "Capture",
+        "Routines",
+        "Notes",
+        "Clipboard"
+      ],
+      "version": "1.2.2",
+      "released": "2026-12-07",
+      "icon": "flow.png"
+    },
+    {
+      "id": "tether",
+      "name": "Tether",
+      "kind": "Mac app",
+      "platform": "macOS",
+      "headline": "minimal coding agent workspace with Tailscale remote access",
+      "summary": "A lightweight Mac coding agent with live bash execution, guarded sandboxing and a read-only Plan mode, image and file uploads, project file browser with viewers, git diffs, integrated terminal, live preview of local dev servers, usage and cost history, multi-provider models and permanent Tailscale remote access from your phone.",
+      "tags": [
+        "Coding Agent",
+        "Tailscale",
+        "Terminal",
+        "Git Diff",
+        "Vision",
+        "Local LLMs",
+        "Live Preview",
+        "Usage & Cost"
+      ],
+      "version": "0.2.0",
+      "released": "2026-12-08",
+      "icon": "tether.png"
+    }
+  ]
+}
