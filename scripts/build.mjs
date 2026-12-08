@@ -530,7 +530,7 @@ function homePage(posts, tools, categories, notes, products) {
   <dl class="facts">
     <div><dt>Products</dt><dd>${products.products.map((p) => `<a href="#${esc(p.id)}">${esc(p.name)}</a>`).join(' · ')}</dd></div>
     <div><dt>Newsletter</dt><dd><a href="#notes">${esc(site.newsletter.name)}</a>${notes.length ? `, ${notes.length} issues` : ''} · <a href="${site.newsletter.subscribe}">Subscribe</a></dd></div>
-    <div><dt>Tools</dt><dd><a href="/tools/">${pad(tools.tools.length)} Mac apps</a> on tools.rpy3.com</dd></div>
+    <div><dt>Tools</dt><dd><a href="/tools/">${pad(tools.tools.length)} Mac apps</a> on <a href="https://tools.rpy3.com">tools.rpy3.com</a></dd></div>
     <div><dt>Latest</dt><dd><a href="${posts[0].url}">${esc(posts[0].title)}</a></dd></div>
     <div><dt>Elsewhere</dt><dd><a href="https://github.com/${c.github}">GitHub</a> · <a href="https://www.linkedin.com/in/${c.linkedin}">LinkedIn</a> · <a href="https://x.com/${c.twitter}">X</a> · <a href="mailto:${c.email}">Email</a></dd></div>
   </dl>
