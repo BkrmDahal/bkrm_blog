@@ -23,13 +23,5 @@ export default {
       linkedin: 'bikramdahal',
       twitter: 'BkrmDahal'
     }
-  },
-  // Open-source work shown on the home page. Name, GitHub repo, one line.
-  projects: [
-    { name: 'Flow', repo: 'BkrmDahal/flow', what: 'Native macOS command center: agentic AI chat plus push-to-talk dictation, local or cloud LLMs.' },
-    { name: 'Sonara', repo: 'BkrmDahal/Sonara', what: 'Chrome extension to save articles, extract clean text and listen with AI text-to-speech.' },
-    { name: 'Send to Kindle', repo: 'BkrmDahal/Send-to-Kindle-Chrome-Extension', what: 'Chrome extension that sends any article to your Kindle.' },
-    { name: 'cli-chatgpt', repo: 'BkrmDahal/cli-chatgpt', what: 'Call the ChatGPT API from the terminal with a query and system context.' },
-    { name: 'nepse', repo: 'BkrmDahal/nepse', what: 'Pull data from NEPSE, the Nepal Stock Exchange.' }
-  ]
+  }
 };

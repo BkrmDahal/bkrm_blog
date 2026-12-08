@@ -1,7 +1,7 @@
 /* rpy3.com
    Same system as tools.rpy3.com: paper and ink, one blue, Archivo condensed for names and
    headlines, IBM Plex Mono capitals for every label, ruled indexes instead of cards.
-   The home page is three indexes (tools, writing, open source); each post is a sheet with a
+   The home page is two indexes (tools, writing) and a GitHub link; each post is a sheet with a
    ruled header and a single reading column. */
 
 @font-face {
@@ -332,7 +332,6 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .post-head-row, .post-row {
   grid-template-columns: 2.25rem 7.5rem minmax(0, 1fr) 8.5rem 4.5rem 44px;
 }
-.project-row { grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr) 18rem 44px; }
 .term-row { grid-template-columns: minmax(0, 1fr) 8rem 44px; }
 
 .row {
@@ -365,7 +364,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .post-row h3 { font-size: clamp(24px, 2.4vw, 30px); line-height: 1; text-wrap: balance; }
 .post-row .what { color: var(--muted); font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .post-date { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
-.project-row h3, .term-row h3 { font-size: 28px; }
+.term-row h3 { font-size: 28px; }
 
 .what-col { display: grid; gap: 6px; }
 .what { font-size: 15.5px; line-height: 1.4; text-wrap: pretty; }
@@ -392,16 +391,27 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 }
 .row:hover .get { background: var(--ink); color: var(--paper); }
 /* Blue fills stay for tools; posts and repos get an outline arrow. */
-.post-row .get, .project-row .get, .term-row .get {
+.post-row .get, .term-row .get {
   background: transparent;
   border: 1px solid var(--hair);
   color: var(--ink);
 }
-.post-row:hover .get, .project-row:hover .get, .term-row:hover .get {
+.post-row:hover .get, .term-row:hover .get {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
 }
+
+/* One line after the last index: a plain link out. */
+.more-link {
+  margin-top: calc(-1 * clamp(24px, 4vw, 48px));
+  padding-bottom: clamp(48px, 7vw, 88px);
+  font: 500 12px/1.5 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.more-link a { text-decoration: none; }
+.more-link a:hover { text-decoration: underline; }
 
 /* The big blue block, as on a tool's sheet. */
 .download {
@@ -682,16 +692,14 @@ footer .wrap::before { content: ""; flex: 0 0 100%; border-top: 2px solid var(--
   .tool-row .meta { grid-area: meta; }
   .tool-row .get { grid-area: get; }
 
-  .post-row, .project-row {
+  .post-row {
     grid-template-columns: minmax(0, 1fr) 44px;
     grid-template-areas: "date get" "what get" "meta get";
   }
-  .project-row { grid-template-areas: "name get" "what get" "meta get"; }
   .post-row .post-date { grid-area: date; }
-  .post-row .what-col, .project-row .what { grid-area: what; }
-  .project-row h3 { grid-area: name; }
-  .post-row .meta, .project-row .meta { grid-area: meta; }
-  .post-row .get, .project-row .get { grid-area: get; }
+  .post-row .what-col { grid-area: what; }
+  .post-row .meta { grid-area: meta; }
+  .post-row .get { grid-area: get; }
 }
 
 @media (max-width: 560px) {

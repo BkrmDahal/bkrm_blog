@@ -309,12 +309,6 @@ function contactList() {
 function homePage(posts, tools, categories) {
   const c = site.author.contacts;
   const pills = categories.map(([slug, { name }]) => `<button type="button" class="pill" data-filter-pill="${slug}" aria-pressed="false">${esc(name)}</button>`).join('');
-  const projects = site.projects.map((p) => `<li class="row project-row">
-      <h3><a href="https://github.com/${p.repo}">${esc(p.name)}</a></h3>
-      <p class="what">${esc(p.what)}</p>
-      <p class="meta"><span>${esc(p.repo)}</span></p>
-      <span class="get" aria-hidden="true">↗</span>
-    </li>`).join('\n');
   const body = `
 <section class="intro">
   <div class="intro-main">
@@ -356,10 +350,7 @@ function homePage(posts, tools, categories) {
   <p class="filter-empty" data-filter-empty hidden>No posts match that filter.</p>
 </section>
 
-<section class="index" aria-labelledby="oss-title">
-  ${sectionHead('open-source', 'Open source', site.projects.length, { href: `https://github.com/${c.github}`, label: `github.com/${c.github}` }).replace('<h2>', '<h2 id="oss-title">')}
-  <ol class="rows">${projects}</ol>
-</section>`;
+<p class="more-link"><a href="https://github.com/${c.github}">Open source on GitHub <span aria-hidden="true">↗</span></a></p>`;
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'Person',

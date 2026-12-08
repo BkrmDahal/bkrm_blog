@@ -10,7 +10,7 @@ content/posts/*.md   posts            -> /posts/<slug>
 content/pages/*.md   about, contact   -> /pages/<name>/
 content/tools.json   the Tools index  -> home page and /tools/
 static/              media, fonts, icons, style.css, app.js, _headers, _redirects
-config.js            name, menu, contacts, open-source list
+config.js            name, menu, contacts
 ```
 
 Also generated: `/category/<c>/`, `/categories/`, `/tag/<t>/`, `/tags/`, `/rss.xml`, `/sitemap.xml`,
