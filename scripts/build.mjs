@@ -324,11 +324,6 @@ function homePage(posts, tools, categories) {
   </dl>
 </section>
 
-<section class="index" aria-labelledby="tools-title">
-  ${sectionHead('tools', 'Tools', tools.tools.length, { href: 'https://tools.rpy3.com', label: 'Downloads on tools.rpy3.com' }).replace('<h2>', '<h2 id="tools-title">')}
-  ${toolRows(tools.tools)}
-</section>
-
 <section class="index" aria-labelledby="writing-title">
   ${sectionHead('writing', 'Writing', posts.length, { href: '/categories/', label: 'Topics' }).replace('<h2>', '<h2 id="writing-title">')}
   <div class="filter-bar">
@@ -348,6 +343,11 @@ function homePage(posts, tools, categories) {
   </div>
   ${postRows(posts)}
   <p class="filter-empty" data-filter-empty hidden>No posts match that filter.</p>
+</section>
+
+<section class="index" aria-labelledby="tools-title">
+  ${sectionHead('tools', 'Tools', tools.tools.length, { href: 'https://tools.rpy3.com', label: 'Downloads on tools.rpy3.com' }).replace('<h2>', '<h2 id="tools-title">')}
+  ${toolRows(tools.tools)}
 </section>
 
 <p class="more-link"><a href="https://github.com/${c.github}">Open source on GitHub <span aria-hidden="true">↗</span></a></p>`;
