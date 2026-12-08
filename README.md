@@ -1,63 +1,62 @@
+# rpy3.com
 
-<h4 align="center">
-  A minimal, lightweight and mobile-first starter for creating blogs uses <a href="https://github.com/gatsbyjs/gatsby" target="_blank">Gatsby</a>.
-</h4>
+Writing and tools by Bikram Dahal. Styled to match [tools.rpy3.com](https://tools.rpy3.com):
+paper and ink, one blue, Archivo condensed for headlines, IBM Plex Mono for labels.
 
-Blog: [Bkrm blog](https://rpy3.com)
+No framework: `scripts/build.mjs` turns `content/` and `static/` into `public/` in well under a second.
 
-Run
 ```
-yarn
-gatsby develop
+content/posts/*.md   posts            -> /posts/<slug>
+content/pages/*.md   about, contact   -> /pages/<name>/
+content/tools.json   the Tools index  -> home page and /tools/
+static/              media, fonts, icons, style.css, app.js, _headers, _redirects
+config.js            name, menu, contacts
 ```
 
+Also generated: `/category/<c>/`, `/categories/`, `/tag/<t>/`, `/tags/`, `/rss.xml`, `/sitemap.xml`,
+`/robots.txt`, `/404.html`. Post and tag URLs are the same ones the old Gatsby site used.
 
-## Table of contents
-+ [Features](http://github.com/alxshelepenok/gatsby-starter-lumen#features)
-+ [Web Performance Tests](http://github.com/alxshelepenok/gatsby-starter-lumen#web-performance-tests)
-+ [Quick Start](http://github.com/alxshelepenok/gatsby-starter-lumen#quick-start)
-+ [Deploy with Netlify](http://github.com/alxshelepenok/gatsby-starter-lumen#deploy-with-netlify)
-+ [Folder Structure](http://github.com/alxshelepenok/gatsby-starter-lumen#folder-structure)
-+ [Related](http://github.com/alxshelepenok/gatsby-starter-lumen#related)
-+ [Contributors](http://github.com/alxshelepenok/gatsby-starter-lumen#contributors)
-+ [Backers](http://github.com/alxshelepenok/gatsby-starter-lumen#backers)
-+ [Sponsors](http://github.com/alxshelepenok/gatsby-starter-lumen#sponsors)
-+ [Credits](http://github.com/alxshelepenok/gatsby-starter-lumen#credits)
-+ [License](http://github.com/alxshelepenok/gatsby-starter-lumen#license)
+## Write a post
 
-## Features
-+ [Lost Grid](http://lostgrid.org).
-+ [Modern font stack](https://bitsofco.de/the-new-system-font-stack).
-+ Beautiful typography inspired by [matejlatin/Gutenberg](https://github.com/matejlatin/Gutenberg).
-+ Syntax highlighting in code blocks using [PrismJS](http://prismjs.com).
-+ [Mobile-First](https://medium.com/@mrmrs_/mobile-first-css-48bc4cc3f60f) approach in development.
-+ Archive organized by tags and categories.
-+ Pagination support.
-+ [Netlify CMS](https://www.netlifycms.org) support.
-+ Google Analytics.
-+ Disqus Comments.
-+ [Flow](https://flow.org/) static type checking.
+Add `content/posts/YYYY-MM-DD---name.md`:
 
+```yaml
+---
+title: "Title"
+date: "2026-12-08T10:00:00.000Z"
+template: "post"
+draft: false
+slug: "url-slug"
+category: "tooling"
+tags: ["tag-one", "tag-two"]
+description: "One or two sentences for the index, feeds and link previews."
+socialImage: "/media/picture.jpg"
+---
+```
 
-## License
-The MIT License (MIT)
+Images go in `static/media/` and are linked as `/media/<file>`.
 
-Copyright (c) 2016-2020 Alexander Shelepenok
+## Tools
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+`content/tools.json` holds each tool's name, summary, tags and icon (`static/icons/<id>.png`).
+At build time versions, dates and sizes are refreshed from `https://tools.rpy3.com/releases.json`;
+if that fetch fails the stored values are used. To add a tool, add an entry and its icon here after
+publishing it on tools.rpy3.com (see `PUBLISHING.md` in the flow_ai repo).
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+## Newsletter
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+"Notes from a CTO" lives on Substack (`newsletter` in `config.js`). The home page lists the latest
+issues from `https://bkrm.substack.com/feed` at build time, and the header's Subscribe button points
+to the Substack signup. Publish a new issue there, then rebuild (any push) to show it here.
+
+## Run it locally
+
+```bash
+npm install
+npm run dev        # build, then serve on http://localhost:8788
+```
+
+## Deploy
+
+Cloudflare Pages project `bkrm-blog` (rpy3.com) builds from the `master` branch.
+Build command `npm run build`, output directory `public`, Node version from `.nvmrc`.
