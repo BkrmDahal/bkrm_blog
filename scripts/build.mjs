@@ -157,6 +157,7 @@ async function loadMarkdown(dir) {
       url,
       date: data.date ? new Date(data.date) : null,
       html: renderMarkdown(content),
+      markdown: content.trim(),
       minutes: Math.max(1, Math.round(words / 230)),
       words,
       tags: data.tags || [],
@@ -236,14 +237,19 @@ const WEBSITE_ID = `${site.url}/#website`;
 
 function graph(nodes, crumbs) {
   const c = site.author.contacts;
+  const a = site.author;
   const person = {
     '@type': 'Person',
     '@id': PERSON_ID,
-    name: site.author.name,
+    name: a.name,
     alternateName: 'Bkrm',
     url: `${site.url}/`,
-    image: absUrl(site.author.photo),
-    description: site.author.bio,
+    image: absUrl(a.photo),
+    description: a.summary || a.bio,
+    ...(a.jobTitle ? { jobTitle: a.jobTitle } : {}),
+    ...(a.company ? { worksFor: { '@type': 'Organization', name: a.company.name, url: a.company.url } } : {}),
+    ...(a.location ? { homeLocation: { '@type': 'Place', name: a.location } } : {}),
+    ...(a.knowsAbout ? { knowsAbout: a.knowsAbout } : {}),
     sameAs: [
       `https://github.com/${c.github}`,
       `https://www.linkedin.com/in/${c.linkedin}`,
@@ -344,6 +350,7 @@ ${body}
     <p class="footer-links">
       <a href="/pages/about/">About</a>
       <a href="/rss.xml">RSS</a>
+      <a href="/llms.txt">llms.txt</a>
       <a href="https://github.com/${site.author.contacts.github}" rel="me">GitHub</a>
       <a href="https://www.linkedin.com/in/${site.author.contacts.linkedin}" rel="me">LinkedIn</a>
       <a href="https://x.com/${site.author.contacts.twitter}" rel="me">X</a>
@@ -878,6 +885,67 @@ ${urls.map(([u, d]) => `  <url><loc>${absUrl(u)}</loc>${d ? `<lastmod>${d}</last
 `;
 }
 
+// ---------- llms.txt ----------
+// /llms.txt (llmstxt.org): a plain-markdown map of the site for LLMs and AI search.
+// /llms-full.txt: the same, followed by the full text of the About page and every post.
+
+function llmsTxt({ posts, pages, tools, notes, products, full }) {
+  const a = site.author;
+  const c = a.contacts;
+  const abs = (md) => md.replace(/\]\(\//g, `](${site.url}/`);
+  const about = pages.find((p) => p.file === 'about.md');
+  const L = [];
+  L.push(`# ${site.title}`, '');
+  L.push(`> rpy3.com is the personal site of ${a.name} (Bkrm). ${a.summary}`, '');
+  L.push('## Facts');
+  L.push(`- Name: ${a.name} (also Bkrm)`);
+  if (a.jobTitle && a.company) L.push(`- Role: ${a.jobTitle}, ${a.company.name} (${a.company.url})`);
+  if (a.location) L.push(`- Based in: ${a.location}`);
+  if (a.background?.length) L.push(`- Before Docsumo: ${a.background.join('; ')}`);
+  if (a.knowsAbout) L.push(`- Works on: ${a.knowsAbout.join(', ')}`);
+  L.push(`- Email: ${c.email}`);
+  L.push(`- GitHub: https://github.com/${c.github}`);
+  L.push(`- LinkedIn: https://www.linkedin.com/in/${c.linkedin}`);
+  L.push(`- X: https://x.com/${c.twitter}`);
+  L.push(`- Newsletter: ${site.newsletter.name}, ${site.newsletter.url}`, '');
+
+  L.push('## About');
+  if (about) L.push(`- [About ${a.name}](${absUrl(about.url)}): background, products and writing`);
+  L.push(`- [Contact](${site.url}/pages/contacts/): email, GitHub, LinkedIn, X and the newsletter`, '');
+
+  L.push('## Products');
+  for (const p of products.products) L.push(`- [${p.name}](${p.site}): ${p.kind}. ${p.summary}`);
+  L.push(`- Overview with walkthrough videos: ${site.url}/#products`, '');
+
+  L.push('## Mac tools');
+  for (const t of tools.tools) L.push(`- [${t.name}](https://tools.rpy3.com/${t.id}): ${t.headline || t.summary}`);
+  L.push(`- All tools: ${site.url}/tools/ and https://tools.rpy3.com`, '');
+
+  L.push('## Writing');
+  for (const p of posts) L.push(`- [${p.title}](${absUrl(p.url)}) (${isoDay(p.date)}): ${p.description || ''}`.trimEnd());
+  L.push('');
+
+  L.push(`## Newsletter: ${site.newsletter.name}`);
+  L.push(`- [${site.newsletter.name}](${site.newsletter.url}): ${site.newsletter.blurb}`);
+  for (const n of notes) L.push(`- [${n.fullTitle || n.title}](${n.url})`);
+  L.push('');
+
+  L.push('## Optional');
+  if (!full) L.push(`- [Full text](${site.url}/llms-full.txt): this file plus the About page and every post in full`);
+  L.push(`- [RSS](${site.url}/rss.xml)`);
+  L.push(`- [Sitemap](${site.url}/sitemap.xml)`);
+
+  if (full) {
+    if (about) L.push('', '---', '', `# ${about.title}`, `URL: ${absUrl(about.url)}`, '', abs(about.markdown));
+    for (const p of posts) {
+      L.push('', '---', '', `# ${p.title}`, `URL: ${absUrl(p.url)}`, `Date: ${isoDay(p.date)}`);
+      if (p.description) L.push(`Summary: ${p.description}`);
+      L.push('', abs(p.markdown));
+    }
+  }
+  return L.join('\n') + '\n';
+}
+
 // ---------- main ----------
 
 async function main() {
@@ -933,7 +1001,10 @@ async function main() {
     ['/categories/', null], ...categories.map(([s]) => [`/category/${s}/`, null])
     // Tag pages are noindex (mostly one post each, thin duplicates of the posts), so not listed.
   ]));
-  await write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${site.url}/sitemap.xml\n`);
+  await write('robots.txt', `User-agent: *\nAllow: /\n\n# Plain-markdown summary for LLMs: ${site.url}/llms.txt\nSitemap: ${site.url}/sitemap.xml\n`);
+  const llmsData = { posts, pages, tools, notes, products };
+  await write('llms.txt', llmsTxt({ ...llmsData, full: false }));
+  await write('llms-full.txt', llmsTxt({ ...llmsData, full: true }));
 
   console.log(`built ${posts.length} posts, ${pages.length} pages, ${categories.length} topics, ${tags.length} tags in ${Date.now() - started} ms -> public/`);
 }
