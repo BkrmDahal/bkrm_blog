@@ -459,9 +459,7 @@ function mdPage(page) {
   <header class="post-head single">
     <div class="post-title"><h1>${esc(page.title)}</h1></div>
   </header>
-  <div class="prose">
-${page.html}
-  </div>
+  ${page.html.trim() ? `<div class="prose">\n${page.html}\n  </div>` : ''}
   ${extra}
 </article>`;
   return layout({ title: page.title, url: page.url, image: page.socialImage, body });

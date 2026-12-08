@@ -608,6 +608,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
   border-bottom: 1px solid var(--hair);
 }
 .specs dt { color: var(--muted); font-weight: 400; padding-top: 3px; }
+/* Straight under the page title, the title's rule is enough. */
+.post-head + .specs { margin-top: 0; border-top: 0; }
 .specs dd { font-size: 17px; overflow-wrap: anywhere; }
 
 /* Newer / older */
