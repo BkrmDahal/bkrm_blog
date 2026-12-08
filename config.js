@@ -7,6 +7,8 @@ export default {
   description: 'Writing and small tools by Bikram Dahal: notes on data, deployment and AI tooling, plus the Mac apps built along the way.',
   headline: 'I like building things and solving problems.',
   since: 2020,
+  // Footer copyright runs to this year, or to the current year once that is later.
+  copyrightTo: 2027,
   menu: [
     { label: 'Products', path: '/#products' },
     { label: 'Writing', path: '/#writing' },

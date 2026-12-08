@@ -239,7 +239,7 @@ ${body}
 </main>
 <footer>
   <div class="wrap">
-    <p>© ${site.since}–${new Date().getUTCFullYear()} ${esc(site.author.name)}</p>
+    <p>© ${site.since}–${Math.max(site.copyrightTo || 0, new Date().getUTCFullYear())} ${esc(site.author.name)}</p>
     <p class="footer-links">
       <a href="/pages/about/">About</a>
       <a href="/rss.xml">RSS</a>
