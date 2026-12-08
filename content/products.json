@@ -4,8 +4,8 @@
     {
       "id": "docsumo",
       "name": "Docsumo",
-      "kind": "Document AI",
-      "summary": "AI agents that extract and cross-check bank statements, settlement letters, ACORD forms and Medicaid packets.",
+      "kind": "AI platform for documents",
+      "summary": "The document AI layer for enterprise workflows. AI agents read, extract and cross-check bank statements, invoices, ACORD forms and Medicaid packets, so your team reviews exceptions, not every page. Built for lending, debt settlement, insurance, healthcare and AP.",
       "site": "https://www.docsumo.com",
       "walkthroughs": "https://www.youtube.com/@Docsumo",
       "videos": [
