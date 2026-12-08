@@ -61,3 +61,7 @@ npm run dev        # build, then serve on http://localhost:8788
 
 Cloudflare Pages project `bkrm-blog` (rpy3.com) builds from the `master` branch.
 Build command `npm run build`, output directory `public`, Node version from `.nvmrc`.
+
+`www.rpy3.com` is redirected (301, path kept) to `rpy3.com` by a small Worker,
+`workers/www-redirect`, on the route `www.rpy3.com/*`. Deploy it with
+`cd workers/www-redirect && npx wrangler deploy`.

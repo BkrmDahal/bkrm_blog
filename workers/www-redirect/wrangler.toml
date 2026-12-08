@@ -1,0 +1,6 @@
+# Deploy: cd workers/www-redirect && npx wrangler deploy
+name = "rpy3-www-redirect"
+main = "index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "www.rpy3.com/*", zone_name = "rpy3.com" }]
