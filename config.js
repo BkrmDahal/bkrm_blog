@@ -6,14 +6,14 @@ export default {
   wordmark: 'rpy3',
   // The home page's <title> and the site-wide description (search results, link previews).
   homeTitle: 'Bikram Dahal (Bkrm) · Products, writing and Mac tools',
-  description: 'Bikram Dahal (Bkrm) builds Docsumo, attest_tag and Attest Law, writes the Notes from a CTO newsletter, and makes small Mac tools.',
+  description: 'Bikram Dahal (Bkrm), co-founder and CTO of Docsumo, builds attest_tag and Attest Law, writes the Notes from a CTO newsletter and makes small Mac tools.',
   // Default link-preview image (1200×630).
   socialImage: '/social.png',
   // Head title, description and schema.org type for the markdown pages.
   pageMeta: {
     'about.md': {
       title: 'About Bikram Dahal (Bkrm)',
-      description: 'About Bikram Dahal (Bkrm): builder of Docsumo, attest_tag and Attest Law, author of the Notes from a CTO newsletter, and maker of small Mac tools.',
+      description: 'About Bikram Dahal (Bkrm): co-founder and CTO of Docsumo, builder of attest_tag and Attest Law, author of Notes from a CTO, maker of small Mac tools.',
       type: 'AboutPage'
     },
     'contacts.md': {
@@ -46,6 +46,21 @@ export default {
     name: 'Bikram Dahal',
     photo: '/photo.png',
     bio: 'I like building things and solving problems.',
+    // Who I am, for the About page's structured data and /llms.txt.
+    jobTitle: 'Co-founder and CTO',
+    company: { name: 'Docsumo', url: 'https://www.docsumo.com' },
+    location: 'New York',
+    summary: 'Co-founder and CTO of Docsumo, a document AI platform. Leads an engineering team of 50+ across India and Nepal, with the mission "Build from Nepal and India for the World". Also builds attest_tag and Attest Law, writes the Notes from a CTO newsletter and makes small Mac apps.',
+    // Earlier roles, before Docsumo.
+    background: [
+      'Ran a data science consulting company in Nepal',
+      'Data Scientist at Everjobs',
+      'Business Intelligence Manager at Daraz'
+    ],
+    knowsAbout: [
+      'Document AI', 'AI agents', 'Intelligent document processing', 'Machine learning',
+      'Data science', 'Python', 'R', 'SaaS', 'Engineering leadership', 'macOS apps', 'Claude Code'
+    ],
     contacts: {
       email: 'bkrm.dahal@gmail.com',
       github: 'BkrmDahal',
