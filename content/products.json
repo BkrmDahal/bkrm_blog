@@ -1,0 +1,63 @@
+{
+  "intro": "Products I'm building. Each one has a recorded walkthrough; if you'd like to use one, email me.",
+  "products": [
+    {
+      "id": "docsumo",
+      "name": "Docsumo",
+      "kind": "Document AI",
+      "summary": "AI agents that extract and cross-check bank statements, settlement letters, ACORD forms and Medicaid packets.",
+      "site": "https://www.docsumo.com",
+      "walkthroughs": "https://www.youtube.com/@Docsumo",
+      "videos": [
+        {
+          "title": "Docsumo agents explained: documents, cases and workflows, with a full invoice example",
+          "url": "https://www.youtube.com/watch?v=ar9DpNgAWVk",
+          "poster": "/products/docsumo-ar9DpNgAWVk.jpg",
+          "tag": "YouTube · Agents",
+          "seconds": 424
+        }
+      ]
+    },
+    {
+      "id": "attest-tag",
+      "name": "attest_tag",
+      "kind": "AI teammate for Slack and Teams",
+      "summary": "An AI teammate for Slack and Microsoft Teams that calls GitHub, ClickUp or Sentry through a proxy that never shows it a key. Every write waits for a human.",
+      "site": "https://attesttag.com",
+      "walkthroughs": "https://attesttag.com/walkthroughs",
+      "videos": [
+        {
+          "title": "From an empty account to a pull request",
+          "url": "https://attesttag.com/walkthroughs/deep-dive",
+          "poster": "/products/attest-tag-deep-dive.jpg",
+          "tag": "Slack + console",
+          "seconds": 472.34
+        }
+      ]
+    },
+    {
+      "id": "attest-law",
+      "name": "Attest",
+      "kind": "Immigration law case management",
+      "summary": "AI-native case management for immigration practices: cases, intake, documents, deadlines, client messaging, research and automation, with page-cited, attorney-approved AI throughout.",
+      "site": "https://attestlaw.com",
+      "walkthroughs": "https://attestlaw.com/resources",
+      "videos": [
+        {
+          "title": "One asylum case, start to finish",
+          "url": "https://attestlaw.com/resources#deep-dive",
+          "poster": "/products/attest-law-asylum.jpg",
+          "tag": "Asylum · I-589",
+          "seconds": 1560.48
+        },
+        {
+          "title": "One H-1B petition, start to finish",
+          "url": "https://attestlaw.com/resources#deep-dive-h1b",
+          "poster": "/products/attest-law-h1b.jpg",
+          "tag": "H-1B · I-129",
+          "seconds": 1486.91
+        }
+      ]
+    }
+  ]
+}

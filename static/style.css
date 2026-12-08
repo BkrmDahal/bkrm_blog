@@ -1,7 +1,7 @@
 /* rpy3.com
    Same system as tools.rpy3.com: paper and ink, one blue, Archivo condensed for names and
    headlines, IBM Plex Mono capitals for every label, ruled indexes instead of cards.
-   The home page is two indexes (tools, writing) and a GitHub link; each post is a sheet with a
+   The home page is products, writing, the newsletter and tools, then a GitHub link; each post is a sheet with a
    ruled header and a single reading column. */
 
 @font-face {
@@ -422,6 +422,81 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 }
 .small { color: var(--muted); font-size: 14px; line-height: 1.45; }
 
+/* Products: name and pitch on the left, walkthrough frames on the right. */
+.products { border-top: 2px solid var(--ink); }
+.product {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 24px 48px;
+  padding-block: 28px;
+  border-bottom: 1px solid var(--hair);
+}
+.product-info { display: grid; align-content: start; gap: 12px; }
+.product-info .number { margin-right: 8px; color: var(--accent-ink); }
+.product h3 {
+  font-family: var(--display);
+  font-weight: 900;
+  font-stretch: 62%;
+  font-size: clamp(40px, 4.6vw, 56px);
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+}
+.product .what { color: var(--ink); font-size: 16px; }
+.mail-btn {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 10px 14px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 500 12px/1.5 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.mail-btn:hover { background: var(--ink); color: var(--paper); }
+.product-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font: 500 12px/1.5 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.product-links a { text-decoration: none; }
+.product-links a:hover { text-decoration: underline; }
+
+.walks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-content: start; }
+.walks:has(> li:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.walks-one { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
+.walk-link { display: grid; gap: 8px; color: var(--ink); text-decoration: none; }
+.walk-shot { position: relative; display: block; }
+.walk-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: var(--surface);
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+.walk-play {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 3px 9px;
+  background: rgba(11, 14, 26, 0.86);
+  color: #ffffff;
+  font: 500 11.5px/1.5 var(--mono);
+  letter-spacing: 0.04em;
+}
+.walk-link:hover .walk-shot img { border-color: var(--accent-ink); transform: translateY(-2px); }
+.walk-link:hover .walk-play { background: var(--accent); }
+.walk-title { font-size: 16px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+.walk-link:hover .walk-title { text-decoration: underline; text-underline-offset: 0.18em; }
+.walk-meta { margin-top: 2px; color: var(--muted); font: 400 12px/1.4 var(--mono); }
+
 /* One line after the last index: a plain link out. */
 .more-link {
   margin-top: calc(-1 * clamp(24px, 4vw, 48px));
@@ -690,7 +765,10 @@ footer .wrap::before { content: ""; flex: 0 0 100%; border-top: 2px solid var(--
 /* ---- Narrow screens ---- */
 
 @media (max-width: 900px) {
-  .intro, .post-head, .subscribe-row { grid-template-columns: minmax(0, 1fr); }
+  .intro, .post-head, .subscribe-row, .product { grid-template-columns: minmax(0, 1fr); }
+  .walks, .walks:has(> li:nth-child(2):last-child) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(78%, 340px); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+  .walk { scroll-snap-align: start; }
+  .walks-one { grid-auto-columns: minmax(0, 1fr); }
   .search-field { max-width: none; }
   .slash-hint { display: none; }
   .anchor { display: none; }

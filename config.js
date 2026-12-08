@@ -8,10 +8,10 @@ export default {
   headline: 'I like building things and solving problems.',
   since: 2020,
   menu: [
+    { label: 'Products', path: '/#products' },
     { label: 'Writing', path: '/#writing' },
     { label: 'Notes from a CTO', path: '/#notes' },
     { label: 'Tools', path: '/tools/' },
-    { label: 'About', path: '/pages/about/' },
     { label: 'Contact', path: '/pages/contacts/' }
   ],
   // The newsletter on Substack. Latest issues are read from its feed at build time.

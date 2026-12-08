@@ -9,6 +9,7 @@ No framework: `scripts/build.mjs` turns `content/` and `static/` into `public/` 
 content/posts/*.md   posts            -> /posts/<slug>
 content/pages/*.md   about, contact   -> /pages/<name>/
 content/tools.json   the Tools index  -> home page and /tools/
+content/products.json  Products (Docsumo, attest_tag, Attest) with walkthrough links -> home page
 static/              media, fonts, icons, style.css, app.js, _headers, _redirects
 config.js            name, menu, contacts
 ```

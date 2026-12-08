@@ -241,6 +241,7 @@ ${body}
   <div class="wrap">
     <p>© ${site.since}–${new Date().getUTCFullYear()} ${esc(site.author.name)}</p>
     <p class="footer-links">
+      <a href="/pages/about/">About</a>
       <a href="/rss.xml">RSS</a>
       <a href="https://github.com/${site.author.contacts.github}" rel="me">GitHub</a>
       <a href="https://www.linkedin.com/in/${site.author.contacts.linkedin}" rel="me">LinkedIn</a>
@@ -338,6 +339,47 @@ function newsletterSection(items) {
 </section>`;
 }
 
+// Products, each with its recorded walkthroughs (which play on the product's own site) and a
+// mailto for anyone who wants to use it.
+const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+
+function productsSection(data) {
+  const email = site.author.contacts.email;
+  const items = data.products.map((p, i) => {
+    const mail = `mailto:${email}?subject=${encodeURIComponent(`I'd like to use ${p.name}`)}`;
+    const host = p.site.replace(/^https?:\/\/(www\.)?/, '');
+    const videos = p.videos.map((v) => `<li class="walk">
+        <a class="walk-link" href="${esc(v.url)}">
+          <span class="walk-shot">
+            <img src="${esc(v.poster)}" width="960" height="600" alt="" loading="lazy" decoding="async">
+            <span class="walk-play" aria-hidden="true">▶${v.seconds ? ` ${mmss(v.seconds)}` : ''}</span>
+          </span>
+          <span class="walk-title">${esc(v.title)}</span>
+        </a>
+        <p class="walk-meta">${esc(v.tag || '')}</p>
+      </li>`).join('\n');
+    return `<article class="product" id="${esc(p.id)}">
+    <div class="product-info">
+      <p class="kind"><span class="number">${pad(i + 1)}</span> ${esc(p.kind)}</p>
+      <h3>${esc(p.name)}</h3>
+      <p class="what">${esc(p.summary)}</p>
+      <a class="mail-btn" href="${mail}">Want to use it? Email me <span aria-hidden="true">→</span></a>
+      <p class="product-links"><a href="${esc(p.site)}">${esc(host)} ↗</a><a href="${esc(p.walkthroughs)}">All walkthroughs ↗</a></p>
+    </div>
+    <ul class="walks${p.videos.length === 1 ? ' walks-one' : ''}" aria-label="${esc(p.name)} walkthroughs">
+      ${videos}
+    </ul>
+  </article>`;
+  }).join('\n');
+  return `<section class="index" aria-labelledby="products-title">
+  ${sectionHead('products', 'Products', data.products.length, { href: `mailto:${email}?subject=${encodeURIComponent('Products on rpy3.com')}`, label: 'Email me' }).replace('<h2>', '<h2 id="products-title">')}
+  <p class="section-blurb">${esc(data.intro)}</p>
+  <div class="products">
+  ${items}
+  </div>
+</section>`;
+}
+
 function authorCard() {
   const c = site.author.contacts;
   return `<aside class="author-card">
@@ -372,7 +414,7 @@ function contactList() {
 
 // ---------- pages ----------
 
-function homePage(posts, tools, categories, notes) {
+function homePage(posts, tools, categories, notes, products) {
   const c = site.author.contacts;
   const pills = categories.map(([slug, { name }]) => `<button type="button" class="pill" data-filter-pill="${slug}" aria-pressed="false">${esc(name)}</button>`).join('');
   const body = `
@@ -390,6 +432,8 @@ function homePage(posts, tools, categories, notes) {
     <div><dt>Elsewhere</dt><dd><a href="https://github.com/${c.github}">GitHub</a> · <a href="https://www.linkedin.com/in/${c.linkedin}">LinkedIn</a> · <a href="https://x.com/${c.twitter}">X</a> · <a href="mailto:${c.email}">Email</a></dd></div>
   </dl>
 </section>
+
+${productsSection(products)}
 
 <section class="index" aria-labelledby="writing-title">
   ${sectionHead('writing', 'Writing', posts.length, { href: '/categories/', label: 'Topics' }).replace('<h2>', '<h2 id="writing-title">')}
@@ -617,6 +661,7 @@ async function main() {
   const pages = (await loadMarkdown('pages')).filter((p) => p.template === 'page');
   const tools = await loadTools();
   const notes = await loadNewsletter();
+  const products = JSON.parse(await fs.readFile(path.join(contentDir, 'products.json'), 'utf8'));
 
   const group = (key) => {
     const m = new Map();
@@ -633,7 +678,7 @@ async function main() {
   const categories = group('category');
   const tags = group('tag');
 
-  await write('index.html', homePage(posts, tools, categories, notes));
+  await write('index.html', homePage(posts, tools, categories, notes, products));
   await write('tools/index.html', toolsPage(tools));
   for (let i = 0; i < posts.length; i++) {
     // Served as /posts/<slug> (no trailing slash), the URL the old site used.
