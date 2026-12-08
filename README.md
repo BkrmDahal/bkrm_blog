@@ -43,6 +43,12 @@ At build time versions, dates and sizes are refreshed from `https://tools.rpy3.c
 if that fetch fails the stored values are used. To add a tool, add an entry and its icon here after
 publishing it on tools.rpy3.com (see `PUBLISHING.md` in the flow_ai repo).
 
+## Newsletter
+
+"Notes from a CTO" lives on Substack (`newsletter` in `config.js`). The home page lists the latest
+issues from `https://bkrm.substack.com/feed` at build time, and the header's Subscribe button points
+to the Substack signup. Publish a new issue there, then rebuild (any push) to show it here.
+
 ## Run it locally
 
 ```bash
