@@ -7,7 +7,7 @@
       "name": "Flow",
       "kind": "Mac app",
       "platform": "macOS",
-      "headline": "voice, Flow AI, Snip & Capture, Routines and quick tools for Mac",
+      "headline": "dictation, AI agent and quick tools for Mac",
       "summary": "A 9-tool floating orb for dictation, grammar fix, read-aloud, Flow AI (agent, chat, on-screen actions & web search), Snip & Capture (area OCR, snap-to-AI, framed screenshots & color picker), 1-click Routines, rich Markdown notes, links, clipboard, passwords and a focus timer.",
       "tags": [
         "Dictation",
@@ -27,7 +27,7 @@
       "name": "Tether",
       "kind": "Mac app",
       "platform": "macOS",
-      "headline": "minimal coding agent workspace with Tailscale remote access",
+      "headline": "Mac coding agent, reachable from your phone",
       "summary": "A lightweight Mac coding agent with live bash execution, guarded sandboxing and a read-only Plan mode, image and file uploads, project file browser with viewers, git diffs, integrated terminal, live preview of local dev servers, usage and cost history, multi-provider models and permanent Tailscale remote access from your phone.",
       "tags": [
         "Coding Agent",
